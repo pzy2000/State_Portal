@@ -26,6 +26,7 @@
 </p>
 
 <p>🎆 <b>News：</b>项目网站 <a href="https://stateportal.mineyosemite.chatgpt.site/">https://stateportal.mineyosemite.chatgpt.site/</a> 正式上线！</p>
+<p>已获 ICLR 2027 录用 · <a href="https://arxiv.org/abs/2611.23257v2">论文（arXiv v2）</a></p>
 
 <img src="docs/images/overview.png" width="100%" alt="StatePortal 概览：GUI 智能体需要重放很长的像素动作序列才能到达 Start 状态，而 StatePortal 从源码合成检查点并一步恢复；两者使用同一个程序化与视觉联合 oracle 评分。">
 
@@ -37,7 +38,7 @@
 
 **StatePortal** 是一个智能体：它读取自然语言描述的功能测试用例和目标程序的源码（只读），然后合成一个**检查点**。检查点是一个可版本化、可重放的产物，通过每个应用各自的 **hook** 恢复所需状态。由于检查点可能通过了状态检查却渲染错误，每个结果都由**混合 oracle** 评分，要求程序化状态检查和视觉检查同时通过。
 
-**DeepStateBench** 发布了覆盖 10 个应用的 61 个深层状态任务，涉及五个语言家族和六种渲染栈，源码规模从 874 行（2048）到 720 万行（LibreOffice）。
+**DeepStateBench** 评测了 10 个应用中的 61 个深层状态任务，涉及五个语言家族和六种渲染栈，源码规模从 874 行（2048）到 720 万行（LibreOffice）。
 
 - **端到端成功率。** 在三个登记模型上，StatePortal 完成 **27.5%** 的 trial；在相同像素动作空间中，使用合成检查点作为起点的 GUI 智能体为 10.4%，不使用检查点的 GUI 智能体为 0%。
 - **可重放性。** 对 112 个检查点共 1,361 次重放，**98.90%** 在零模型调用的情况下复现了原判定。
@@ -72,7 +73,7 @@
   </tr>
 </table>
 
-其中八个应用以 git 子模块的形式放在 `games/` 下，固定在下表所列的 commit；可用 `git submodule status -- games/` 校验。SpaceRPG 和 DatingSim 是两个开源浏览器游戏的占位名称，其上游仓库在匿名评审期间不公开，因此它们的 15 个任务无法从本仓库重跑。其余 46 个任务列在 [`benchmarks/p5/c1_public_task_ids.txt`](benchmarks/p5/c1_public_task_ids.txt)（见[复现论文](#复现论文)）。
+论文评测了 **10 个应用中的 61 个任务**。目前可从本公开仓库重跑 **8 个应用中的 46 个任务**，清单见 [`benchmarks/p5/c1_public_task_ids.txt`](benchmarks/p5/c1_public_task_ids.txt)（见[复现论文](#复现论文)）。这 8 个应用以 Git 子模块的形式放在 `games/` 下，固定到下表所列的提交；可用 `git submodule status -- games/` 校验。仓库未包含 SpaceRPG 和 DatingSim 的上游仓库，因此这两个应用的 15 个任务无法从本仓库重跑。
 
 | 应用 | 领域 | 语言 | kLOC | 任务数 | 上游 @ 固定 commit |
 | --- | --- | --- | ---: | ---: | --- |
@@ -122,17 +123,18 @@ DeepStateBench 上的性能研究（每行 61 个任务 × 3 个 seed）。**Ckp
 
 **环境要求。** Python 3.11+、Node 18+，以及通过 Playwright 安装的 Chromium。浏览器类应用可在 Linux 和 macOS 上运行。论文数据在 macOS 26.2 / Apple Silicon、3024×1964 显示器上得到；原生后台后端（Luanti、OpenRA、Unity、Blender、LibreOffice）依赖 macOS 窗口 API，检出全部应用需要数十 GB 磁盘空间。
 
-**1. 安装。** 从[匿名镜像](https://anonymous.4open.science/r/State_Portal-BB4E)下载仓库，然后只拉取需要的应用到固定 commit（快速开始只需要 2048）：
+**1. 安装。** 克隆公开仓库，只初始化固定到指定提交的 2048 子模块：
 
 ```bash
-cd State_Portal                      # 解压后的仓库根目录
-scripts/fetch_apps.sh 2048           # 在 git 检出中：git submodule update --init --depth 1 games/2048
+git clone https://github.com/pzy2000/State_Portal.git
+cd State_Portal
+git submodule update --init --depth 1 games/2048
 uv sync --extra test                 # 或：python3.11 -m venv .venv && . .venv/bin/activate && pip install -e ".[test]"
 uv run playwright install chromium
 source .venv/bin/activate            # 以下命令都假定 `python` 是这个 3.11+ 环境
 ```
 
-**2. 无需 API key 的自检**：用确定性智能体和假视觉判官，在三个 2048 任务上跑通完整的合成、恢复、执行和评分流程。
+**2. 无需 API key 的自检**：用确定性智能体和假视觉判官，在三个 2048 任务上跑通完整的合成、恢复、执行和评分流程。这一步只验证流程能否跑通，不验证真实视觉判官的准确性。
 
 ```bash
 WARPTEST_VISUAL_JUDGE_FAKE=correct python -m warptest core-bench \
@@ -163,7 +165,7 @@ python -m warptest core-bench --tasks benchmarks/core/public/tasks_quickstart.ya
 
 | 用途 | 凭据 |
 | --- | --- |
-| 快速开始和单模型运行 | `MODELSCOPE_API_KEY`，或任意 OpenAI 兼容网关（见 [`docs/runtimes.md`](docs/runtimes.md)） |
+| 使用模型的快速开始（第 4 步）和单模型运行 | `MODELSCOPE_API_KEY`，或任意 OpenAI 兼容网关（见 [`docs/runtimes.md`](docs/runtimes.md)） |
 | 论文登记实验（`p5-scale`、preflight、calibration） | `test_model_batch.py` 中的 OpenAI 兼容 relay 网关 key 和 base URL；从 [`credentials.example.py`](credentials.example.py) 复制 |
 | 视觉判官覆盖（可选） | `WARPTEST_VISUAL_JUDGE_API_KEY` |
 

@@ -26,6 +26,7 @@
 </p>
 
 <p>🎆 <b>News:</b> We release the website <a href="https://stateportal.mineyosemite.chatgpt.site/">https://stateportal.mineyosemite.chatgpt.site/</a>!</p>
+<p>Accepted to ICLR 2027 · <a href="https://arxiv.org/abs/2611.23257v2">Paper (arXiv v2)</a></p>
 
 <img src="docs/images/overview.png" width="100%" alt="StatePortal overview: a GUI agent must replay a long pixel-action sequence to reach the Start state, while StatePortal synthesizes a checkpoint from source and restores it in one step; both are scored by the same programmatic AND visual oracle.">
 
@@ -37,7 +38,7 @@ Testing interactive software often requires a **deep state**: one that takes a l
 
 **StatePortal** is an agent that reads a natural-language functional test case and the target's source code (read-only), then synthesizes a **checkpoint**: a versionable, replayable artifact that restores the required state through a per-application **hook**. Because a checkpoint can pass state checks while rendering incorrectly, every result is scored by a **hybrid oracle** that requires both a programmatic-state check and a visual check to pass.
 
-**DeepStateBench** releases 61 deep-state tasks across 10 applications, spanning five language families and six rendering stacks, from 874 lines of source (2048) to 7.2M lines (LibreOffice).
+**DeepStateBench** evaluates 61 deep-state tasks across 10 applications, spanning five language families and six rendering stacks, from 874 lines of source (2048) to 7.2M lines (LibreOffice).
 
 - **End-to-end success.** Across three registered models, StatePortal completes **27.5%** of trials, compared with 10.4% for a GUI agent seeded with synthesized checkpoints and 0% for an unseeded GUI agent in the same pixel action space.
 - **Replayability.** Over 1,361 replays of 112 checkpoints, **98.90%** reproduce the original verdict with zero model calls.
@@ -72,7 +73,7 @@ Testing interactive software often requires a **deep state**: one that takes a l
   </tr>
 </table>
 
-Eight applications are git submodules under `games/`, pinned to the commits below; `git submodule status -- games/` verifies a checkout. SpaceRPG and DatingSim are placeholder names for two open-source browser games whose upstream repositories are withheld during anonymous review, so their 15 tasks cannot be re-run from this repository. [`benchmarks/p5/c1_public_task_ids.txt`](benchmarks/p5/c1_public_task_ids.txt) lists the other 46 tasks (see [Reproducing the Paper](#reproducing-the-paper)).
+The paper evaluates **61 tasks across 10 applications**. This public repository currently supports rerunning **46 tasks across 8 applications**, listed in [`benchmarks/p5/c1_public_task_ids.txt`](benchmarks/p5/c1_public_task_ids.txt) (see [Reproducing the Paper](#reproducing-the-paper)). The eight public applications are Git submodules under `games/`, pinned to the commits below; `git submodule status -- games/` verifies the checkout. The upstream repositories for SpaceRPG and DatingSim are not included, so their 15 tasks cannot be rerun from this repository.
 
 | Application | Domain | Language | kLOC | Tasks | Upstream @ pinned commit |
 | --- | --- | --- | ---: | ---: | --- |
@@ -122,17 +123,18 @@ Performance study on DeepStateBench (61 tasks × 3 seeds per row). **Ckpt.** mar
 
 **Requirements.** Python 3.11+, Node 18+, and Chromium (installed through Playwright). Browser apps run on Linux and macOS. The paper numbers were produced on macOS 26.2 / Apple Silicon with a 3024×1964 display; the native background backends (Luanti, OpenRA, Unity, Blender, LibreOffice) rely on macOS window APIs, and checking out every application takes tens of GB of disk.
 
-**1. Install.** Download the repository from [the anonymous mirror](https://anonymous.4open.science/r/State_Portal-BB4E), then fetch only the applications you need at their pinned commits (the Quick Start needs only 2048):
+**1. Install.** Clone the public repository and initialize only the pinned 2048 submodule:
 
 ```bash
-cd State_Portal                      # the extracted repository root
-scripts/fetch_apps.sh 2048           # in a git checkout: git submodule update --init --depth 1 games/2048
+git clone https://github.com/pzy2000/State_Portal.git
+cd State_Portal
+git submodule update --init --depth 1 games/2048
 uv sync --extra test                 # or: python3.11 -m venv .venv && . .venv/bin/activate && pip install -e ".[test]"
 uv run playwright install chromium
 source .venv/bin/activate            # all commands below assume `python` is this 3.11+ environment
 ```
 
-**2. Sanity check** with no API key: a deterministic agent and a fake visual judge exercise the full synthesize, restore, execute, and grade pipeline on the three 2048 tasks.
+**2. Sanity check** with no API key: a deterministic agent and a fake visual judge exercise the full synthesize, restore, execute, and grade pipeline on the three 2048 tasks. This checks the pipeline, not the accuracy of a real visual judge.
 
 ```bash
 WARPTEST_VISUAL_JUDGE_FAKE=correct python -m warptest core-bench \
@@ -163,7 +165,7 @@ Browser apps need only Node and Chromium. Native engines (Luanti, OpenRA, Unity,
 
 | Use case | Credentials |
 | --- | --- |
-| Quick Start and single-model runs | `MODELSCOPE_API_KEY`, or any OpenAI-compatible gateway (see [`docs/runtimes.md`](docs/runtimes.md)) |
+| Model-backed Quick Start (step 4) and single-model runs | `MODELSCOPE_API_KEY`, or any OpenAI-compatible gateway (see [`docs/runtimes.md`](docs/runtimes.md)) |
 | Registered paper runs (`p5-scale`, preflight, calibration) | OpenAI-compatible relay gateway key and base URL in `test_model_batch.py`; copy [`credentials.example.py`](credentials.example.py) |
 | Visual judge override (optional) | `WARPTEST_VISUAL_JUDGE_API_KEY` |
 
